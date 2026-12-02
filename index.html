@@ -34,7 +34,7 @@
         <span class="s-label" id="lblTimes">Times</span>
         <div class="s-controls">
           <button type="button" id="timesMenos" aria-label="Menos times">&minus;</button>
-          <output id="timesVal" aria-labelledby="lblTimes">3</output>
+          <input type="number" id="timesVal" min="2" max="30" inputmode="numeric" aria-labelledby="lblTimes" value="3">
           <button type="button" id="timesMais" aria-label="Mais times">+</button>
         </div>
       </div>
@@ -42,11 +42,11 @@
         <span class="s-label" id="lblPorTime">Por time</span>
         <div class="s-controls">
           <button type="button" id="porTimeMenos" aria-label="Menos jogadores por time">&minus;</button>
-          <output id="porTimeVal" aria-labelledby="lblPorTime">4</output>
+          <input type="number" id="porTimeVal" min="2" max="15" inputmode="numeric" aria-labelledby="lblPorTime" value="4">
           <button type="button" id="porTimeMais" aria-label="Mais jogadores por time">+</button>
         </div>
       </div>
-      <div class="coletes-cfg">
+      <div class="coletes-cfg" id="coletesCfg">
         <span class="s-label">Coletes &mdash; toque pra trocar a cor</span>
         <div class="coletes-row" id="coletesRow"></div>
       </div>

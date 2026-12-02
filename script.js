@@ -12,7 +12,7 @@
       continuarBtn = $('continuarBtn'), teamsEl = $('teams'),
       bench = $('bench'), benchNames = $('benchNames'), rNote = $('rNote'),
       avaliacao = $('avaliacao'), toast = $('toast'),
-      coletesRow = $('coletesRow'), paleta = $('paleta'),
+      coletesCfg = $('coletesCfg'), coletesRow = $('coletesRow'), paleta = $('paleta'),
       timesVal = $('timesVal'), porTimeVal = $('porTimeVal');
 
   var storage = (function () {
@@ -22,9 +22,9 @@
   var repoConfig = L.criarRepositorioConfig(storage);
   var config = repoConfig.obter();
 
-  function aplicarConfig(novo) {
+  function aplicarConfig(novo, campoEmEdicao) {
     config = repoConfig.definir(novo);
-    renderConfig();
+    renderConfig(campoEmEdicao);
     render();
   }
 
@@ -42,13 +42,41 @@
     aplicarConfig({ times: config.times, porTime: config.porTime + 1, cores: config.cores });
   });
 
-  function renderConfig() {
-    timesVal.textContent = config.times;
-    porTimeVal.textContent = config.porTime;
+  function ligarCampoNumerico(input, campo, min, max) {
+    input.min = String(min);
+    input.max = String(max);
+    function lerInteiro() {
+      var bruto = input.value.trim();
+      if (!/^\d+$/.test(bruto)) return null;
+      return parseInt(bruto, 10);
+    }
+    input.addEventListener('input', function () {
+      var v = lerInteiro();
+      if (v === null || v < min || v > max) return;
+      var novo = { times: config.times, porTime: config.porTime, cores: config.cores };
+      novo[campo] = v;
+      aplicarConfig(novo, input);
+    });
+    function confirmar() {
+      var v = lerInteiro();
+      var novo = { times: config.times, porTime: config.porTime, cores: config.cores };
+      if (v !== null) novo[campo] = v;
+      aplicarConfig(novo);
+    }
+    input.addEventListener('change', confirmar);
+    input.addEventListener('blur', confirmar);
+  }
+  ligarCampoNumerico(timesVal, 'times', LIM.minTimes, LIM.maxTimes);
+  ligarCampoNumerico(porTimeVal, 'porTime', LIM.minPorTime, LIM.maxPorTime);
+
+  function renderConfig(campoEmEdicao) {
+    if (campoEmEdicao !== timesVal) timesVal.value = String(config.times);
+    if (campoEmEdicao !== porTimeVal) porTimeVal.value = String(config.porTime);
     $('timesMenos').disabled = config.times <= LIM.minTimes;
     $('timesMais').disabled = config.times >= LIM.maxTimes;
     $('porTimeMenos').disabled = config.porTime <= LIM.minPorTime;
     $('porTimeMais').disabled = config.porTime >= LIM.maxPorTime;
+    coletesCfg.classList.toggle('muitos', config.times > 9);
 
     if (paletaAberta !== null && paletaAberta >= config.times) paletaAberta = null;
 
@@ -60,6 +88,7 @@
       b.className = 'colete-dot' + (c.escuro ? ' escuro' : '') + (paletaAberta === i ? ' aberto' : '');
       b.style.backgroundColor = c.cor;
       b.textContent = i + 1;
+      b.title = 'Time ' + (i + 1) + ' — ' + c.nome;
       b.setAttribute('aria-label', 'Time ' + (i + 1) + ': colete ' + c.nome.toLowerCase() + '. Trocar cor.');
       b.setAttribute('aria-expanded', String(paletaAberta === i));
       b.addEventListener('click', function () {
@@ -73,22 +102,24 @@
     paleta.hidden = paletaAberta === null;
     if (paletaAberta === null) return;
 
+    var corAtual = L.corPorId(config.cores[paletaAberta]);
     var titulo = document.createElement('span');
     titulo.className = 'paleta-titulo';
-    titulo.textContent = 'Cor do time ' + (paletaAberta + 1) + ':';
+    titulo.textContent = 'Cor do time ' + (paletaAberta + 1) + ' (' + corAtual.nome + '):';
     paleta.appendChild(titulo);
     L.CORES_COLETE.forEach(function (c) {
       var usadaPor = config.cores.indexOf(c.id);
       var minha = usadaPor === paletaAberta;
+      var usada = usadaPor !== -1 && !minha;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'paleta-dot' + (minha ? ' atual' : '');
+      b.className = 'paleta-dot' + (c.escuro ? ' escuro' : '') + (minha ? ' atual' : '') + (usada ? ' usada' : '');
       b.style.backgroundColor = c.cor;
-      b.title = c.nome;
-      b.disabled = usadaPor !== -1 && !minha;
-      b.setAttribute('aria-label', c.nome + (b.disabled ? ' (já usada por outro time)' : ''));
+      b.title = usada ? (c.nome + ' (Time ' + (usadaPor + 1) + ' — toque pra trocar)') : c.nome;
+      b.setAttribute('aria-label', usada ? (c.nome + ' (trocar com time ' + (usadaPor + 1) + ')') : c.nome);
       b.addEventListener('click', function () {
         var cores = config.cores.slice();
+        if (usada) cores[usadaPor] = cores[paletaAberta];
         cores[paletaAberta] = c.id;
         paletaAberta = null;
         aplicarConfig({ times: config.times, porTime: config.porTime, cores: cores });
@@ -221,7 +252,7 @@
       var card = document.createElement('article');
       card.className = 'colete' + (c.escuro ? ' escuro' : '');
       card.style.backgroundColor = c.cor;
-      card.style.animationDelay = (i * 0.08) + 's';
+      card.style.animationDelay = Math.min(i * (config.times > 8 ? 0.03 : 0.08), 0.6) + 's';
       var label = document.createElement('div');
       label.className = 't-label';
       label.textContent = 'Time ' + (i + 1);

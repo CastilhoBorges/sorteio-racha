@@ -124,25 +124,25 @@ var COLETES_FIXTURE = [
   { nome: 'Azul', emoji: '🔵' }
 ];
 
-test('montarTexto sem notas reproduz o formato atual', function () {
+test('montarTexto sem notas numera os times com a cor do colete', function () {
   var sorteio = { times: [['João'], ['Pedro'], ['Rafinha']], proximos: ['Careca'] };
   var esperado = [
-    '⚽ *SORTEIO DO RACHA* — Futsal (3 times de 4)',
+    '⚽ *SORTEIO DO RACHA* — 3 times de 4',
     '',
-    '🔴 *TIME VERMELHO*',
+    '🔴 *TIME 1 — VERMELHO*',
     '• João',
     '',
-    '🟡 *TIME AMARELO*',
+    '🟡 *TIME 2 — AMARELO*',
     '• Pedro',
     '',
-    '🔵 *TIME AZUL*',
+    '🔵 *TIME 3 — AZUL*',
     '• Rafinha',
     '',
     '⏭️ *PRÓXIMOS*',
     '• Careca'
   ].join('\n');
   assert.strictEqual(
-    L.montarTexto(sorteio, 'Futsal (3 times de 4)', COLETES_FIXTURE, null),
+    L.montarTexto(sorteio, '3 times de 4', COLETES_FIXTURE, null),
     esperado
   );
 });
@@ -346,4 +346,61 @@ test('config obter devolve cópia: mutar não afeta o repositório', function ()
 test('corPorId acha a cor e devolve null pra id desconhecido', function () {
   assert.strictEqual(L.corPorId('azul').emoji, '🔵');
   assert.strictEqual(L.corPorId('xadrez'), null);
+});
+
+test('paleta tem 30 cores distintas cobrindo o limite máximo de 30 times', function () {
+  assert.strictEqual(L.LIMITES_CONFIG.maxTimes, 30);
+  assert.strictEqual(L.CORES_COLETE.length, 30);
+  var ids = {}, nomes = {}, hexes = {};
+  L.CORES_COLETE.forEach(function (c) {
+    assert.ok(!ids[c.id], 'id repetido: ' + c.id);
+    assert.ok(!nomes[c.nome], 'nome repetido: ' + c.nome);
+    assert.ok(!hexes[c.cor], 'cor hex repetida: ' + c.cor);
+    assert.match(c.cor, /^#[0-9A-F]{6}$/i);
+    assert.strictEqual(typeof c.emoji, 'string');
+    assert.ok(c.emoji.length > 0);
+    assert.strictEqual(typeof c.escuro, 'boolean');
+    ids[c.id] = nomes[c.nome] = hexes[c.cor] = true;
+  });
+});
+
+test('sanitizarConfig suporta 30 times com 30 cores únicas e clampa acima de 30', function () {
+  var c = L.sanitizarConfig({ times: 30, porTime: 5, cores: [] });
+  assert.strictEqual(c.times, 30);
+  assert.strictEqual(c.cores.length, 30);
+  assert.strictEqual(Object.keys(c.cores.reduce(function (m, id) { m[id] = true; return m; }, {})).length, 30);
+  var acima = L.sanitizarConfig({ times: 31, porTime: 5, cores: [] });
+  assert.strictEqual(acima.times, 30);
+});
+
+test('sorteio aleatório, equilibrado e montarTexto funcionam com 30 times', function () {
+  var nomes = [];
+  var notas = {};
+  for (var i = 1; i <= 60; i++) {
+    var nome = 'Jogador ' + i;
+    nomes.push(nome);
+    notas[nome.toLowerCase()] = i <= 30 ? 5 : 1;
+  }
+  var aleat = L.distribuirAleatorio(nomes, 2, 30);
+  assert.strictEqual(aleat.times.length, 30);
+  assert.strictEqual(aleat.faltam, 0);
+  assert.deepStrictEqual(aleat.proximos, []);
+  var todosAleat = aleat.times.reduce(function (acc, t) {
+    assert.strictEqual(t.length, 2);
+    return acc.concat(t);
+  }, []).sort();
+  assert.deepStrictEqual(todosAleat, nomes.slice().sort());
+
+  var eq = L.distribuirEquilibrado(nomes, notas, 2, 30);
+  assert.strictEqual(eq.times.length, 30);
+  eq.times.forEach(function (t) {
+    var soma = t.reduce(function (s, n) { return s + notas[n.toLowerCase()]; }, 0);
+    assert.strictEqual(soma, 6);
+  });
+
+  var cfg = L.sanitizarConfig({ times: 30, porTime: 2 });
+  var coletes = cfg.cores.map(L.corPorId);
+  var texto = L.montarTexto(aleat, '30 times de 2', coletes, null);
+  assert.ok(texto.indexOf('🔴 *TIME 1 — VERMELHO*') !== -1);
+  assert.ok(texto.indexOf('🟢 *TIME 30 — OLIVA*') !== -1);
 });

@@ -42,6 +42,7 @@ h1 {
 }
 .stepper { flex: 1 1 130px; }
 .coletes-cfg { flex: 2 1 220px; }
+.coletes-cfg.muitos { flex-basis: 100%; }
 .s-label {
   display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink-dim); margin-bottom: 8px;
@@ -53,17 +54,22 @@ h1 {
   font-size: 20px; line-height: 1; cursor: pointer;
 }
 .s-controls button:disabled { opacity: 0.3; cursor: not-allowed; }
-.s-controls output {
+.s-controls input {
   font-family: 'Anton', 'Arial Narrow', Impact, sans-serif;
-  font-size: 26px; min-width: 44px; color: var(--ink);
+  font-size: 26px; width: 52px; text-align: center;
+  background: none; border: 1px solid transparent; border-radius: 8px;
+  color: var(--ink); padding: 2px 0; -moz-appearance: textfield;
 }
+.s-controls input:hover { border-color: var(--line); }
+.s-controls input::-webkit-outer-spin-button,
+.s-controls input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .coletes-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .colete-dot {
   width: 38px; height: 38px; border-radius: 50%; border: 2px solid transparent;
   color: var(--ink-on-colete); font-family: inherit; font-weight: 700; font-size: 14px;
   cursor: pointer;
 }
-.colete-dot.escuro { color: var(--ink); }
+.colete-dot.escuro { color: var(--ink); border-color: rgba(242, 245, 239, 0.18); }
 .colete-dot.aberto { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(242, 245, 239, 0.35); }
 .paleta {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -71,15 +77,17 @@ h1 {
   padding: 10px 12px; margin-bottom: 14px;
 }
 .paleta[hidden] { display: none; }
-.paleta-titulo { font-size: 13px; color: var(--ink-dim); margin-right: 4px; }
+.paleta-titulo { flex: 1 0 100%; font-size: 13px; color: var(--ink-dim); margin-bottom: 2px; }
 .paleta-dot {
   width: 30px; height: 30px; border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.25); cursor: pointer;
 }
-.paleta-dot:disabled { opacity: 0.25; cursor: not-allowed; }
+.paleta-dot.escuro { border-color: rgba(242, 245, 239, 0.22); }
+.paleta-dot.usada { opacity: 0.38; }
+.paleta-dot.usada:hover { opacity: 0.85; }
 .paleta-dot.atual { box-shadow: 0 0 0 2px var(--ink); }
 
-button:focus-visible, textarea:focus-visible {
+button:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--amarelo); outline-offset: 2px;
 }
 
